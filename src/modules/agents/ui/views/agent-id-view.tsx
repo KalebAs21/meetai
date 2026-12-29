@@ -45,10 +45,10 @@ export const AgentIdView = ({ agentId }: Props) => {
             }
         })
     )
-
-    const [RemoeConfirmaion, confirmRemove] = useConfirm(
+    
+    const [RemoveConfirmation, confirmRemove] = useConfirm(
         "Are you sure?",
-        `the following action will romve ${data.meetingCount} associated meeting`
+        `The following action will remove ${data.meetingCount} associated ${data.meetingCount === 1 ? "meeting" : "meetings"}`
     )
 
     const handleRemoveAgent = async () => {
@@ -66,8 +66,8 @@ export const AgentIdView = ({ agentId }: Props) => {
                 onOpenChange={setUpdatAgentDailogOpen}
                 initialValues={data}
             />
-            <RemoeConfirmaion />
-            <div className="flex-1 py-4 md:px-8 flex flex-col gap-y-4">
+            <RemoveConfirmation />
+            <div className="flex-1 py-4 px-4 md:px-8 flex flex-col gap-y-4">
                 <AgentIdViewHeader
                     agentId={agentId}
                     agentName={data.name}
@@ -82,20 +82,20 @@ export const AgentIdView = ({ agentId }: Props) => {
                                 seed={data.name}
                                 className="size-10"
                             />
+                            <h2 className="text-2xl font-medium">{data.name}</h2>
                         </div>
-                        <h2 className="text-2xl font-medium">{data.name}</h2>
-                    </div>
-                    <Badge
-                        variant="outline"
-                        className="flex items-center gap-x-2 [&>svg]:size-4"
-                    >
-                        <VideoIcon className="text-blue-500 size-6" />
-                        {data.meetingCount}{" "}
-                        {data.meetingCount === 1 ? "meeting" : "meetings"}
-                    </Badge>
-                    <div className="flex flex-col gap-y-4">
-                        <p className="text-lg font-medium">Instructions</p>
-                        <p className="text-neutral-800">{data.instructions}</p>
+                        <Badge
+                            variant="outline"
+                            className="flex items-center gap-x-2 [&>svg]:size-4 w-fit"
+                        >
+                            <VideoIcon className="text-blue-700" />
+                            {data.meetingCount}{" "}
+                            {data.meetingCount === 1 ? "meeting" : "meetings"}
+                        </Badge>
+                        <div className="flex flex-col gap-y-4">
+                            <p className="text-lg font-medium">Instructions</p>
+                            <p className="text-neutral-800">{data.instructions}</p>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -1,15 +1,18 @@
-import {z } from "zod"
+import { z } from "zod";
+import JSONL from "jsonl-parse-stringify";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { db } from "@/db";
-import { meetings, agents } from "@/db/schema";
-import { createTRPCRouter, baseProcedure, protectedProcedure } from "@/trpc/init";
+import { meetings, agents, user } from "@/db/schema";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { TRPCError } from "@trpc/server";
-import { Mutation } from "@tanstack/react-query";
-import { eq, and, getTableColumns, sql, ilike, desc, count } from "drizzle-orm";
+import { eq, and, getTableColumns, sql, ilike, desc, count, inArray } from "drizzle-orm";
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE } from "@/constants";
 import { meetingsInsertSchema, meetingsUpdateSchema } from "../schemas";
-import { MeetingStatus } from "../types";
+import { MeetingStatus, StreamTranscriptItem } from "../types";
 import { streamVideo } from "@/lib/stream-video";
-import {generateAvatarUri} from "@/lib/avatar"
+import { generateAvatarUri } from "@/lib/avatar";
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
 
 
@@ -242,6 +245,202 @@ export const meetingsRouter = createTRPCRouter({
                totalPages,
         }
        }),
-   
-   
+
+    cancel: protectedProcedure
+      .input(z.object({ id: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const [cancelledMeeting] = await db
+          .update(meetings)
+          .set({ status: "cancelled" })
+          .where(
+            and(
+              eq(meetings.id, input.id),
+              eq(meetings.userId, ctx.auth.user.id),
+              eq(meetings.status, "upcoming"),
+            )
+          )
+          .returning();
+
+        if (!cancelledMeeting) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Upcoming meeting not found",
+          });
+        }
+
+        return cancelledMeeting;
+      }),
+
+    getTranscript: protectedProcedure
+      .input(z.object({ id: z.string() }))
+      .query(async ({ ctx, input }) => {
+        const [existingMeeting] = await db
+          .select()
+          .from(meetings)
+          .where(
+            and(
+              eq(meetings.id, input.id),
+              eq(meetings.userId, ctx.auth.user.id),
+            )
+          );
+
+        if (!existingMeeting) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Meeting not found",
+          });
+        }
+
+        if (!existingMeeting.transcriptUrl) {
+          return [];
+        }
+
+        const transcript = await fetch(existingMeeting.transcriptUrl)
+          .then((res) => res.text())
+          .then((text) => JSONL.parse<StreamTranscriptItem>(text))
+          .catch(() => [] as StreamTranscriptItem[]);
+
+        const speakerIds = [
+          ...new Set(transcript.map((item) => item.speaker_id)),
+        ];
+
+        if (speakerIds.length === 0) {
+          return [];
+        }
+
+        const [userSpeakers, agentSpeakers] = await Promise.all([
+          db
+            .select()
+            .from(user)
+            .where(inArray(user.id, speakerIds))
+            .then((users) =>
+              users.map((u) => ({
+                ...u,
+                image:
+                  u.image ??
+                  generateAvatarUri({ seed: u.name, variant: "initials" }),
+              }))
+            ),
+          db
+            .select()
+            .from(agents)
+            .where(inArray(agents.id, speakerIds))
+            .then((agentRows) =>
+              agentRows.map((a) => ({
+                ...a,
+                image: generateAvatarUri({
+                  seed: a.name,
+                  variant: "botttsNeutral",
+                }),
+              }))
+            ),
+        ]);
+
+        const speakers = [...userSpeakers, ...agentSpeakers];
+
+        return transcript.map((item) => {
+          const speaker = speakers.find((s) => s.id === item.speaker_id);
+
+          if (!speaker) {
+            return {
+              ...item,
+              user: {
+                name: "Unknown",
+                image: generateAvatarUri({
+                  seed: "Unknown",
+                  variant: "initials",
+                }),
+              },
+            };
+          }
+
+          return {
+            ...item,
+            user: {
+              name: speaker.name,
+              image: speaker.image,
+            },
+          };
+        });
+      }),
+
+    askAi: protectedProcedure
+      .input(
+        z.object({
+          meetingId: z.string(),
+          message: z.string().min(1),
+          history: z
+            .array(
+              z.object({
+                role: z.enum(["user", "assistant"]),
+                content: z.string(),
+              })
+            )
+            .optional(),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        const [existingMeeting] = await db
+          .select({
+            ...getTableColumns(meetings),
+            agent: agents,
+          })
+          .from(meetings)
+          .innerJoin(agents, eq(meetings.agentId, agents.id))
+          .where(
+            and(
+              eq(meetings.id, input.meetingId),
+              eq(meetings.userId, ctx.auth.user.id),
+            )
+          );
+
+        if (!existingMeeting) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Meeting not found",
+          });
+        }
+
+        let transcriptContext = "";
+        if (existingMeeting.transcriptUrl) {
+          const items = await fetch(existingMeeting.transcriptUrl)
+            .then((res) => res.text())
+            .then((text) => JSONL.parse<StreamTranscriptItem>(text))
+            .catch(() => [] as StreamTranscriptItem[]);
+
+          transcriptContext = items
+            .map((item) => `${item.speaker_id}: ${item.text}`)
+            .join("\n")
+            .slice(0, 20000);
+        }
+
+        const systemContext = `You are the AI assistant for the meeting "${existingMeeting.name}".
+Your persona / instructions: ${existingMeeting.agent.instructions}
+
+Meeting Summary:
+${existingMeeting.summary || "No summary available."}
+
+${transcriptContext ? `Meeting Transcript Excerpt:\n${transcriptContext}` : ""}
+
+Answer the user's question accurately, concisely, and helpfully based on the meeting context above. Use markdown where appropriate.`;
+
+        const conversationText = (input.history ?? [])
+          .slice(-10)
+          .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`)
+          .join("\n");
+
+        const model = genAI.getGenerativeModel({
+          model: "gemini-2.5-flash",
+          systemInstruction: systemContext,
+        });
+
+        const prompt = conversationText
+          ? `${conversationText}\nUser: ${input.message}`
+          : input.message;
+
+        const result = await model.generateContent(prompt);
+        return {
+          reply: result.response.text(),
+        };
+      }),
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { VideoIcon, BotIcon, StarIcon, Star } from "lucide-react";
+import { VideoIcon, BotIcon, StarIcon } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ const firstSection = [
 const secondSection = [
     {
         icon: StarIcon,
-        label: "upgrade",
+        label: "Upgrade",
         href: "/upgrade",
     }
 ];

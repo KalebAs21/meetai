@@ -1,6 +1,5 @@
 import { ResponsiveDialog } from "@/components/responsive-dialog";
 import { MeetingForm } from "./meeting-form";
-import { useRouter } from "next/navigation";
 
 
 interface NewMeetingDialogProps {
@@ -9,7 +8,6 @@ interface NewMeetingDialogProps {
 }
 
 export const NewMeetingDialog = ({ open, onOpenChange }: NewMeetingDialogProps) => {
-    const router = useRouter()
     return (
         <ResponsiveDialog
             title="New Meeting"
@@ -17,9 +15,8 @@ export const NewMeetingDialog = ({ open, onOpenChange }: NewMeetingDialogProps) 
             open={open}
             onOpenChange={onOpenChange}
         >
-            {/* <div>new agent form</div> */}
             <MeetingForm
-                onSuccess={(id) => {
+                onSuccess={() => {
                     onOpenChange(false);
                 }}
                 onCancel={()=>onOpenChange(false)}

@@ -1,5 +1,5 @@
 import { authClient } from "@/lib/auth-client";
-import { ChevronDownIcon, CreditCardIcon, LogOutIcon, Router } from "lucide-react";
+import { ChevronDownIcon, CreditCardIcon, LogOutIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
@@ -79,7 +79,7 @@ export const DashboardUserButton = () => {
                         <DrawerDescription>{data.user.email}</DrawerDescription>
                     </DrawerHeader>
                     <DrawerFooter>
-                        <Button variant="outline" onClick={() => {}}>
+                        <Button variant="outline" onClick={() => router.push("/upgrade")}>
                             <CreditCardIcon className="size-4 text-black" />
                             Billing
                         </Button>
@@ -126,14 +126,15 @@ export const DashboardUserButton = () => {
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                className="cursor-pointer flex items-center justif-between">
+                <DropdownMenuItem
+                onClick={() => router.push("/upgrade")}
+                className="cursor-pointer flex items-center justify-between">
                     Billing
                     <CreditCardIcon className="size-4" />
                 </DropdownMenuItem>
                 <DropdownMenuItem
                 onClick={onLogout}    
-                className="cursor-pointer flex items-center justif-between">
+                className="cursor-pointer flex items-center justify-between">
                     Logout
                     <LogOutIcon className="size-4" />
                 </DropdownMenuItem>

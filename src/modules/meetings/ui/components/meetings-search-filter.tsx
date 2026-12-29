@@ -1,4 +1,4 @@
-"use cient"
+"use client";
 import { SearchIcon } from "lucide-react"
 import { Input } from "@/components/ui/input";
 import { useMeetingsFilters } from "../../hooks/use-meetings-filters"

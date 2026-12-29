@@ -3,9 +3,7 @@
 import { LoadingState } from "@/components/loading-state";
 import { ErrorState } from "@/components/error-state";
 import { useTRPC } from "@/trpc/client";
-import {useSuspenseQuery } from "@tanstack/react-query";
-//import { ResponsiveDialog } from "@/components/responsive-dialog";
-import { Button } from "@/components/ui/button";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { DataTable } from "@/components/data-table"
 import { columns } from "./components/columns";
 import { EmptyState } from "@/components/empty-state";
@@ -41,7 +39,6 @@ export const AgentsView = () => {
                 data={data.items}
                 columns={columns}
                 onRowClick={(row) => {
-                    console.log(row);
                     router.push(`/agents/${row.id}`);
                 }}
             />

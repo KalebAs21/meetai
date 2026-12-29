@@ -18,9 +18,8 @@ export const UpdateMeetingDialog = ({ open, onOpenChange, initialValues }: Updat
             open={open}
             onOpenChange={onOpenChange}
         >
-            {/* <div>new agent form</div> */}
             <MeetingForm
-                onSuccess={(id) => {
+                onSuccess={() => {
                     onOpenChange(false);
                 }}
                 onCancel={() => onOpenChange(false)}

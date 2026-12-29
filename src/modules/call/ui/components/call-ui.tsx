@@ -22,10 +22,14 @@ export const CallUI = ({ meetingName }: Props) => {
         setShow("call");
     };
 
-    const handleLeave = () => {
+    const handleLeave = async () => {
         if (!call) return;
 
-        call.endCall();
+        try {
+            await call.endCall();
+        } catch {
+            await call.leave();
+        }
         setShow("ended");
     };
 

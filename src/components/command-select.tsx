@@ -32,7 +32,6 @@ export const CommandSelect = ({
     onSearch,
     value,
     placeholder = "select an option",
-    isSearchable,
     className
 }: Props) => {
 

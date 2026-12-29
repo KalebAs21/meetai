@@ -4,10 +4,10 @@ import { PlusIcon, XCircleIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { DEFAULT_PAGE } from "@/constants";
 import { NewMeetingDialog } from "./new-meeting -dialog";
 import { MeetingsSearchFilter } from "./meetings-search-filter";
 import { StatusFilter } from "./statues-filter";
+import { AgentIdFilter } from "./agent-id-filter";
 import { useMeetingsFilters } from "../../hooks/use-meetings-filters";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
@@ -46,11 +46,11 @@ export const MeetingsListHeader = () => {
                     <div className="flex items-center gap-x-2 p-1">
                         <MeetingsSearchFilter />
                         <StatusFilter />
-                        {/* <AgentIdFilter /> to do*/}
+                        <AgentIdFilter />
                         {isAnyFilterModified && (
                             <Button
                                 variant="outline"
-                                size="icon"
+                                size="sm"
                                 onClick={onClearFilters}
                             >
                                 <XCircleIcon className="size-4" />

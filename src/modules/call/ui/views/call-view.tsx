@@ -24,7 +24,17 @@ export const CallView = ({ meetingId }: Props) => {
                     title="Meeting has ended"
                     description="You can no longer join this meeting"
                 />
-                {JSON.stringify(data, null, 2)}
+            </div>
+        );
+   }
+
+   if (data.status === "cancelled") {
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <ErrorState
+                    title="Meeting was cancelled"
+                    description="You can no longer join this meeting"
+                />
             </div>
         );
    }

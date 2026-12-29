@@ -29,8 +29,6 @@ export const GeneratedAvatar = ({
         });
     }
 
-    const avatarUrl = avatar.toDataUri();
-
     return (
         <Avatar className={cn(className)}>
             <AvatarImage src={avatar.toDataUri()} alt="Avatar" />

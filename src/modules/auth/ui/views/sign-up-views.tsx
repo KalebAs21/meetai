@@ -109,7 +109,7 @@ export const SignUpView = () => {
                             <div className="flex flex-col gap-6">
                                 <div className="flex flex-col items-center text-center">
                                     <h1 className="text-2xl font-bold">
-                                        let's get started
+                                        Let&apos;s get started
                                     </h1>
                                     <p className="text-muted-foreground text-balance">
                                         Create your account

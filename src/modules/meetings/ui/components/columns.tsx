@@ -1,14 +1,12 @@
 "use client";
 import {format} from "date-fns"
 import humanizeDuration from "humanize-duration";
-import { AgentGetOne } from "@/modules/agents/types";
 import { ColumnDef } from "@tanstack/react-table";
 import { GeneratedAvatar } from "@/components/generated-avatar";
 import { 
     CircleCheckIcon,
     CircleXIcon,
     CornerDownRightIcon,
-    VideoIcon,
     LoaderIcon,
     ClockArrowUpIcon,
     ClockFadingIcon

@@ -16,7 +16,6 @@ import {getQueryClient, trpc} from "@/trpc/server"
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { AgentsListHeader } from '@/modules/agents/ui/views/components/agents-list-header'
 import { SearchParams } from 'nuqs'
-import { LoadingState } from '@/components/loading-state'
 import { loadSearchParams } from '@/modules/agents/params'
 
 interface Props{

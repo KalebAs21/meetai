@@ -1,11 +1,10 @@
-import {z } from "zod"
+import { z } from "zod";
 import { db } from "@/db";
-import { agents } from "@/db/schema";
-import { createTRPCRouter, baseProcedure, protectedProcedure } from "@/trpc/init";
+import { agents, meetings } from "@/db/schema";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { TRPCError } from "@trpc/server";
 import { agentsInsertSchema, agentsUpdateSchema } from "../schemas";
-import { Mutation } from "@tanstack/react-query";
-import { eq, and, getTableColumns, sql, ilike, desc, count } from "drizzle-orm";
+import { eq, and, getTableColumns, ilike, desc, count } from "drizzle-orm";
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE } from "@/constants";
 
 
@@ -65,8 +64,7 @@ export const agentsRouter = createTRPCRouter({
     const [existingAgent] = await db
         .select(
             {
-                  meetingCount: sql<number>`5`,
-
+                meetingCount: db.$count(meetings, eq(agents.id, meetings.agentId)),
                 ...getTableColumns(agents),
             }
             )
@@ -80,8 +78,6 @@ export const agentsRouter = createTRPCRouter({
             if (!existingAgent) {
                 throw new TRPCError({ code: "NOT_FOUND", message: "Agent not found" });
             }
-        
-        // throw new TRPCError({code: "BAD_REQUEST"})
             
         return existingAgent;
     }),
@@ -102,8 +98,7 @@ export const agentsRouter = createTRPCRouter({
             const data = await db
                 .select(
                     {
-                        meetingCount: sql<number>`5`
-                        ,
+                        meetingCount: db.$count(meetings, eq(agents.id, meetings.agentId)),
                         ...getTableColumns(agents),
                     }
                 )

@@ -8,7 +8,6 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import { MeetingIdView, MeetingIdViewError, MeetingIdViewLoading } from '@/modules/meetings/ui/views/meeting-id-view'
-//import { AgentIdView, AgentIdViewError, AgentIdViewLoading } from '@/modules/agents/ui/views/agent-id-view'
 
 interface Props{
   params: Promise<{
@@ -32,7 +31,9 @@ async function page({ params }: Props) {
   void queryClient.prefetchQuery(
     trpc.meetings.getOne.queryOptions({id: meetingId})
   )
-  // todo: prefetch "meetings.getTranscript"
+  void queryClient.prefetchQuery(
+    trpc.meetings.getTranscript.queryOptions({id: meetingId})
+  )
    
 
   return (

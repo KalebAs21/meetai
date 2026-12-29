@@ -1,4 +1,4 @@
-//import { useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "@/trpc/client";
 import { AgentGetOne } from "../../../types";
@@ -33,21 +33,22 @@ export const AgentForm = ({
 }: AgentFormProps) => {
 
     const trpc = useTRPC();
-    // const router = useRouter();
+    const router = useRouter();
     const queryClient = useQueryClient();
 
     const createAgent = useMutation(
         trpc.agents.create.mutationOptions({
             onSuccess: async () => { 
-             await   queryClient.invalidateQueries(
+                await queryClient.invalidateQueries(
                     trpc.agents.getMany.queryOptions({})
                 )
-               //to do Invalidate free tier usage
                 onSuccess?.();  
             },
             onError: (error) => {
                 toast.error(error.message)
-                //todo: check if error code is "FORBIDDEN", redirect to "/upgrade"
+                if (error.data?.code === "FORBIDDEN") {
+                    router.push("/upgrade");
+                }
             },
         }),
     );
@@ -69,7 +70,9 @@ export const AgentForm = ({
               },
               onError: (error) => {
                   toast.error(error.message);
-                  //todo: check if error code is "FORBIDDEN", redirect to "/upgrade"
+                  if (error.data?.code === "FORBIDDEN") {
+                      router.push("/upgrade");
+                  }
               },
           }),
       );
@@ -95,7 +98,7 @@ export const AgentForm = ({
     const onSubmit = (values: z.infer<typeof agentsInsertSchema>) => {
         if (isEdit && initialValues?.id) {
              updateAgent.mutate({ ...values, id: initialValues.id });
-            console.log("TODO: updateAgent", initialValues.id, values);
+           // console.log("TODO: updateAgent", initialValues.id, values);
         } else {
             createAgent.mutate(values);
         }
@@ -121,6 +124,7 @@ export const AgentForm = ({
                                     placeholder="e.g Math tutor"
                                 />
                             </FormControl>
+                            <FormMessage />
                         </FormItem>
                     )}
                 />
@@ -137,6 +141,7 @@ export const AgentForm = ({
                                     and help with task"
                                 />
                             </FormControl>
+                            <FormMessage />
                         </FormItem>
                     )}
                 />

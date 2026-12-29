@@ -1,9 +1,7 @@
-//import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "@/trpc/client";
 import { MeetingGetOne } from "../../types";
 import { useForm } from "react-hook-form";
-//import { agentsInsertSchema } from "@/modules/agents/schemas";
 import {z} from "zod"
 import { zodResolver } from "@hookform/resolvers/zod";
 import {toast} from "sonner"
@@ -21,7 +19,7 @@ import {
     FormLabel,
     FormMessage,
 } from "@/components/ui/form";
-import { Children, useState } from "react";
+import { useState } from "react";
 import { CommandSelect } from "@/components/command-select";
 import { NewAgentDialog } from "@/modules/agents/ui/views/components/new-agent -dialog";
 
@@ -54,19 +52,22 @@ export const MeetingForm = ({
 
     const createMeeting = useMutation(
         trpc.meetings.create.mutationOptions({
-            onSuccess: async (data) => { 
-             await   queryClient.invalidateQueries(
+            onSuccess: async (data) => {
+                await queryClient.invalidateQueries(
+                    trpc.meetings.getMany.queryOptions({})
+                );
+                await queryClient.invalidateQueries(
                     trpc.agents.getMany.queryOptions({})
-                )
-               //to do Invalidate free tier usage
-                onSuccess?.(data.id); 
-         toast.success("Meeting created successfully");
-
-          router.push(`/meetings/${data.id}`);
+                );
+                onSuccess?.(data.id);
+                toast.success("Meeting created successfully");
+                router.push(`/meetings/${data.id}`);
             },
             onError: (error) => {
-                toast.error(error.message)
-                //todo: check if error code is "FORBIDDEN", redirect to "/upgrade"
+                toast.error(error.message);
+                if (error.data?.code === "FORBIDDEN") {
+                    router.push("/upgrade");
+                }
             },
         }),
     );
@@ -75,29 +76,26 @@ export const MeetingForm = ({
           trpc.meetings.update.mutationOptions({
               onSuccess: async () => {
                   await queryClient.invalidateQueries(
-                      trpc.agents.getMany.queryOptions({}),
+                      trpc.meetings.getMany.queryOptions({}),
                   );
                   if (initialValues?.id) {
                       await queryClient.invalidateQueries(
-                          trpc.agents.getOne.queryOptions({
+                          trpc.meetings.getOne.queryOptions({
                               id: initialValues.id,
                           }),
                       );
                   }
+                  toast.success("Meeting updated successfully");
                   onSuccess?.();
               },
               onError: (error) => {
                   toast.error(error.message);
-                  //todo: check if error code is "FORBIDDEN", redirect to "/upgrade"
+                  if (error.data?.code === "FORBIDDEN") {
+                      router.push("/upgrade");
+                  }
               },
           }),
       );
-
-
-
-
-    // Add return statement here
-    //return <div>Form content goes here</div>;
 
     const form = useForm<z.infer<typeof meetingsInsertSchema>>({
         resolver: zodResolver(meetingsInsertSchema),
@@ -109,12 +107,10 @@ export const MeetingForm = ({
     })
     const isEdit = !!initialValues?.id;
     const isPending = createMeeting.isPending || updateMeeting.isPending;
-    // Assuming you have update mutation too
 
     const onSubmit = (values: z.infer<typeof meetingsInsertSchema>) => {
         if (isEdit && initialValues?.id) {
-             updateMeeting.mutate({ ...values, id: initialValues.id });
-            console.log("TODO: updateAgent", initialValues.id, values);
+            updateMeeting.mutate({ ...values, id: initialValues.id });
         } else {
             createMeeting.mutate(values);
         }
@@ -142,6 +138,7 @@ export const MeetingForm = ({
                                         placeholder="math Consultations"
                                     />
                                 </FormControl>
+                                <FormMessage />
                             </FormItem>
                         )}
                     />
@@ -178,8 +175,7 @@ export const MeetingForm = ({
                                     />
                                 </FormControl>
                                 <FormDescription>
-                                    not found found what you're looking for?
-                                    create a new agent
+                                    Not finding what you&apos;re looking for?{" "}
                                     <Button
                                         type="button"
                                         variant="ghost"
@@ -191,6 +187,7 @@ export const MeetingForm = ({
                                         + Create new agent
                                     </Button>
                                 </FormDescription>
+                                <FormMessage />
                             </FormItem>
                         )}
                     />
